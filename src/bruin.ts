@@ -1,5 +1,4 @@
 import * as os from "os";
-import * as path from "path";
 import * as core from "@actions/core";
 import * as tc from "@actions/tool-cache";
 import { Octokit } from "@octokit/core";
@@ -8,6 +7,7 @@ import { HttpsProxyAgent } from "https-proxy-agent";
 
 export async function getBruin(
   version: string,
+  token?: string,
 ): Promise<string | Error> {
   const binaryPath = tc.find("bruin", version, os.arch());
   if (binaryPath !== "") {
@@ -16,7 +16,7 @@ export async function getBruin(
   }
 
   core.info(`Resolving the download URL for the current platform...`);
-  const downloadURL = await getDownloadURL(version);
+  const downloadURL = await getDownloadURL(version, token);
 
   if (isError(downloadURL)) {
     return downloadURL;
@@ -35,35 +35,24 @@ export async function getBruin(
     core.info(`Successfully extracted bruin to ${extractPath}`);
 
     core.info("Adding bruin to the cache...");
-    cacheDir = await tc.cacheDir(
-      extractPath,
-      "bruin",
-      version,
-      os.arch(),
-    );
+    cacheDir = await tc.cacheDir(extractPath, "bruin", version, os.arch());
   } else {
-
-     // For Windows, we only download the .exe for `bruin` CLI becasue we do not create `.tar.gz`
+    // For Windows, we only download the .exe for `bruin` CLI becasue we do not create `.tar.gz`
     // bundles for Windows releases.
     const downloadPath = await tc.downloadTool(
       downloadURL,
       "C:\\Users\\runneradmin\\bruin-download\\bruin.zip",
     );
-       
+
     core.info(
       `Successfully downloaded bruin version "${version}" from ${downloadURL} to ${downloadPath}`,
     );
 
     const extractPath = await tc.extractZip(downloadPath);
     core.info(`Successfully extracted bruin to ${extractPath}`);
-    
+
     core.info("Adding bruin to the cache...");
-    cacheDir = await tc.cacheDir(
-      extractPath,
-      "bruin",
-      version,
-      os.arch(),
-    );
+    cacheDir = await tc.cacheDir(extractPath, "bruin", version, os.arch());
   }
   core.info(`Successfully cached bruin to ${cacheDir}`);
   return cacheDir;
@@ -72,7 +61,8 @@ export async function getBruin(
 // getDownloadURL resolves Bruin's Github download URL for the
 // current architecture and platform.
 async function getDownloadURL(
-  version: string
+  version: string,
+  token?: string,
 ): Promise<string | Error> {
   let architecture = "";
   switch (os.arch()) {
@@ -111,7 +101,6 @@ async function getDownloadURL(
   // https://github.com/bruin-data/bruin/blob/8255257bd94c9f1b5faa27242211c5caad05be79/make/bruin/scripts/release.bash#L102
   let assetName = "";
 
-
   // For Windows, we only download the .exe for `bruin` CLI
   if (platform === "Windows") {
     assetName = `bruin_${platform}_${architecture}.zip`;
@@ -123,6 +112,7 @@ async function getDownloadURL(
     ? new HttpsProxyAgent(process.env.http_proxy)
     : undefined;
   const octokit = new Octokit({
+    auth: token,
     request: {
       agent: requestAgent,
     },

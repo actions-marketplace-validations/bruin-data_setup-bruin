@@ -1,6 +1,4 @@
 import cp from "child_process";
-import * as os from "os";
-import * as path from "path";
 import * as core from "@actions/core";
 import * as io from "@actions/io";
 import { getBruin } from "./bruin";
@@ -35,8 +33,11 @@ export async function runSetup(): Promise<null | Error> {
     };
   }
 
+  // Use token input or fall back to GITHUB_TOKEN (provided automatically in Actions)
+  const token = core.getInput("token") || process.env.GITHUB_TOKEN || undefined;
+
   core.info(`Setting up bruin version "${version}"`);
-  const installDir = await getBruin(version);
+  const installDir = await getBruin(version, token);
   if (isError(installDir)) {
     return installDir;
   }
