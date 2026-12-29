@@ -2,7 +2,7 @@
   "name": "setup-bruin",
   "version": "1.0.0",
   "scripts": {
-    "build": "esbuild --minify --bundle --sourcemap '--define:process.env.NODE_ENV=\"production\"' --outdir=dist --platform=node --target=node20 ./src/main.ts",
+    "build": "esbuild --minify --bundle --sourcemap '--define:process.env.NODE_ENV=\"production\"' --outdir=dist --platform=node --target=node24 ./src/main.ts",
     "eslint": "eslint --max-warnings 0 .",
     "format": "prettier --write '**/*.{json,js,jsx,ts,tsx,css}' --loglevel error",
     "lint": "npm run eslint && npm run types-check",
@@ -33,10 +33,16 @@
   },
   "overrides": {
     "@actions/http-client": {
-      "undici": "^6.27.0"
+      "undici": "6.29.1"
     },
-    "@istanbuljs/load-nyc-config": {
-      "js-yaml": "^4.2.0"
+    "browserslist": "^4.28.9",
+    "cross-spawn": "7.1.2",
+    "js-yaml": "^4.3.2",
+    "minimatch@3": {
+      "brace-expansion": "1.1.18"
+    },
+    "minimatch@9": {
+      "brace-expansion": "2.1.4"
     }
   }
 }
